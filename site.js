@@ -17,39 +17,39 @@
   }
 
   function remember(lang) {
-    try {
-      localStorage.setItem(preference, lang);
-      return localStorage.getItem(preference) === lang;
-    } catch { return false; }
+    try { localStorage.setItem(preference, lang); } catch { /* Storage is optional. */ }
   }
 
   // Keep old #zh-Hant, #zh-Hans, #ja and #en links usable on all three pages.
   const explicitEnglish = new URLSearchParams(location.search).get('lang') === 'en';
   const legacy = linkFor(location.hash.slice(1));
-  let destination = legacy;
   if (legacy) {
     remember(legacy.dataset.locale);
-  } else if (root.lang === 'en' && !explicitEnglish) {
-    let saved;
-    try { saved = localStorage.getItem(preference); } catch { /* Private browsing. */ }
-    destination = linkFor(saved) || linkFor(browserLanguage());
-  }
-  if (destination && destination.lang !== root.lang) {
-    const url = new URL(destination.href);
-    url.hash = legacy ? '' : location.hash;
-    url.search = location.search;
-    location.replace(url);
-    return;
+    if (legacy.lang !== root.lang) {
+      const url = new URL(legacy.href);
+      url.search = location.search;
+      location.replace(url);
+      return;
+    }
   }
 
   linkFor(root.lang).setAttribute('aria-current', 'page');
-  links.forEach(link => link.addEventListener('click', () => {
-    // An English link must not bounce back to the browser language if storage is blocked.
-    if (!remember(link.lang) && link.lang === 'en') link.search = '?lang=en';
-  }));
-  if (root.lang === 'en' && (explicitEnglish || legacy)) {
-    document.querySelectorAll('a[href^="./"], a[href^="privacy.html"], a[href^="support.html"]')
-      .forEach(link => { link.search = '?lang=en'; });
+  links.forEach(link => link.addEventListener('click', () => remember(link.lang)));
+  // Keep every language URL stable. Offer a shortcut on the default English pages.
+  if (root.lang === 'en' && !explicitEnglish && !legacy) {
+    let saved;
+    try { saved = localStorage.getItem(preference); } catch { /* Private browsing. */ }
+    const preferred = linkFor(saved) || linkFor(browserLanguage());
+    if (preferred && preferred.lang !== root.lang) {
+      const shortcut = document.createElement('a');
+      shortcut.className = 'language-shortcut';
+      shortcut.lang = shortcut.hreflang = preferred.lang;
+      shortcut.textContent = preferred.textContent;
+      shortcut.href = preferred.href;
+      if (location.hash) shortcut.hash = location.hash;
+      shortcut.addEventListener('click', () => remember(shortcut.lang));
+      menu.before(shortcut);
+    }
   }
   document.addEventListener('click', event => {
     if (!menu.contains(event.target)) menu.open = false;

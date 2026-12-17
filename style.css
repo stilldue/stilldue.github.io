@@ -42,6 +42,8 @@ nav { gap:32px; font-size:15px; font-weight:550 }
 .bar nav { margin-left:auto }
 nav a:hover,.more:hover { color:var(--link) }
 .languages { position:relative; font-size:14px; font-weight:540 }
+.language-shortcut { color:var(--link); font-weight:600; font-size:14px; white-space:nowrap }
+.language-shortcut:hover { text-decoration:underline; text-underline-offset:3px }
 .languages summary { gap:7px; border:1px solid var(--line); border-radius:30px; padding:7px 13px }
 .languages summary:hover { background:var(--wash) }
 .languages .down { width:13px }
@@ -215,6 +217,9 @@ footer small { margin-left:auto; color:var(--subtle) }
   footer nav { justify-content:center }
   th,td { font-size:14px; padding:12px 4px }
   thead th { font-size:15px }
+  :lang(ja) tbody th { width:54%; text-wrap:balance }
+  :lang(ja) tbody th span { display:inline-block; max-width:100% }
+  :lang(ja) thead th { white-space:nowrap }
   .reader { margin-block:34px 62px }
   .reader .box { padding:21px }
   .reader section { margin-top:36px }
@@ -228,6 +233,10 @@ footer small { margin-left:auto; color:var(--subtle) }
   .cap p { margin-top:8px; font-size:16px }
   .questions summary { font-size:16px }
   .questions p { padding-right:0 }
+}
+@media(max-width:480px) {
+  .language-shortcut + .languages summary span { display:none }
+  .language-shortcut + .languages summary { padding-inline:7px }
 }
 @media(max-width:400px) {
   .bar nav { font-size:13px }
