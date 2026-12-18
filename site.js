@@ -20,7 +20,7 @@
     try { localStorage.setItem(preference, lang); } catch { /* Storage is optional. */ }
   }
 
-  // Keep old #zh-Hant, #zh-Hans, #ja and #en links usable on all three pages.
+  // Keep old #zh-Hant, #zh-Hans, #ja and #en links usable.
   const explicitEnglish = new URLSearchParams(location.search).get('lang') === 'en';
   const legacy = linkFor(location.hash.slice(1));
   if (legacy) {
@@ -34,6 +34,11 @@
   }
 
   linkFor(root.lang).setAttribute('aria-current', 'page');
+  const note = document.getElementById('pin-a-note');
+  if (note && location.hash === '#pin-a-note') {
+    note.open = true;
+    links.forEach(link => { link.hash = location.hash; });
+  }
   links.forEach(link => link.addEventListener('click', () => remember(link.lang)));
   // Keep every language URL stable. Offer a shortcut on the default English pages.
   if (root.lang === 'en' && !explicitEnglish && !legacy) {
