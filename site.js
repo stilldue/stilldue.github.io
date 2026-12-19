@@ -34,11 +34,6 @@
   }
 
   linkFor(root.lang).setAttribute('aria-current', 'page');
-  const note = document.getElementById('pin-a-note');
-  if (note && location.hash === '#pin-a-note') {
-    note.open = true;
-    links.forEach(link => { link.hash = location.hash; });
-  }
   links.forEach(link => link.addEventListener('click', () => remember(link.lang)));
   // Keep every language URL stable. Offer a shortcut on the default English pages.
   if (root.lang === 'en' && !explicitEnglish && !legacy) {
@@ -51,11 +46,20 @@
       shortcut.lang = shortcut.hreflang = preferred.lang;
       shortcut.textContent = preferred.textContent;
       shortcut.href = preferred.href;
-      if (location.hash) shortcut.hash = location.hash;
       shortcut.addEventListener('click', () => remember(shortcut.lang));
       menu.before(shortcut);
+      links.push(shortcut);
     }
   }
+  // Localized pages share section IDs, including links followed after page load.
+  function syncSection() {
+    const id = location.hash.slice(1);
+    const section = id && document.getElementById(id);
+    if (section && id === 'pin-a-note') section.open = true;
+    for (const link of links) link.hash = section ? id : '';
+  }
+  syncSection();
+  window.addEventListener('hashchange', syncSection);
   document.addEventListener('click', event => {
     if (!menu.contains(event.target)) menu.open = false;
   });
@@ -65,6 +69,36 @@
       menu.querySelector('summary').focus();
     }
   });
+
+  // One silent preview per visit. Keep native playback, including replay, usable without JS.
+  const demo = document.querySelector('#handoff video');
+  if (demo && 'IntersectionObserver' in window) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let inView = false;
+    let started = false;
+    function preview() {
+      if (!inView || document.hidden) {
+        if (!demo.paused) demo.pause();
+        return;
+      }
+      if (started || reduce.matches || navigator.connection?.saveData) return;
+      started = true;
+      demo.muted = true;
+      // Low Power Mode and browser policies can require a user gesture.
+      demo.play().catch(() => {});
+    }
+    demo.addEventListener('play', () => { started = true; }, { once: true });
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1];
+      inView = entry.intersectionRatio >= 0.6;
+      if (inView || !entry.isIntersecting) preview();
+    }, { threshold: [0, 0.6] });
+    observer.observe(demo);
+    document.addEventListener('visibilitychange', preview);
+    if (reduce.addEventListener) reduce.addEventListener('change', () => {
+      if (reduce.matches) demo.pause();
+    });
+  }
 
   const date = root.dataset.launchEnd;
   if (!date) return;
