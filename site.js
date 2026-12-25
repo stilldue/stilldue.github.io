@@ -55,7 +55,7 @@
   function syncSection() {
     const id = location.hash.slice(1);
     const section = id && document.getElementById(id);
-    if (section && id === 'pin-a-note') section.open = true;
+    if (section && section.matches('details')) section.open = true;
     for (const link of links) link.hash = section ? id : '';
   }
   syncSection();
